@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { stations, socials } from './content.js';
+import { createGame } from './game.js';
 import {
   ARENA_HALF,
   ROAD_LIFT,
@@ -12,7 +12,6 @@ import {
   buildTrack,
   buildRoundabout,
   roundaboutLayout,
-  ICON_MOUND_H,
   buildTunnels,
   buildScenery,
   buildWater,
@@ -25,15 +24,12 @@ import {
 } from './world.js';
 import './style.css';
 
-const N = stations.length;
 const ASSETS = import.meta.env.BASE_URL;
-const SOCIAL_RADIUS = 3.5;
 const CAR_LENGTH = 3;
 const MAX_SPEED = 26;
 const WATER_MAX_SPEED = 9;
 const MAX_REVERSE = 7;
 const GRAVITY = 30;
-const APPROACH = 12;
 const STATION_COLOR = 0xe07b22;
 
 // Ruedas: se llenan al armar el auto y se animan cada frame.
@@ -43,14 +39,7 @@ let steerAngle = 0;
 let carLights = { head: [], tail: [], reverse: [] };
 
 const canvas = document.getElementById('scene');
-const card = document.getElementById('card');
 const gearEl = document.getElementById('gear');
-const dotsEl = document.getElementById('dots');
-const prevBtn = document.getElementById('prev');
-const nextBtn = document.getElementById('next');
-const socialEl = document.getElementById('social');
-const socialName = document.getElementById('social-name');
-const socialOpen = document.getElementById('social-open');
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -234,27 +223,7 @@ function iconTexture(text, shape, fill = '#251f2b') {
   return tex;
 }
 
-// Logo oficial (ruta SVG de simple-icons, 24×24) sobre fondo blanco, en el color de la marca.
-function logoTexture(path, color) {
-  const s = 512;
-  const c = document.createElement('canvas');
-  c.width = s;
-  c.height = s;
-  const g = c.getContext('2d');
-  g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, s, s);
-  const k = (s * 0.6) / 24;
-  g.translate((s - 24 * k) / 2, (s - 24 * k) / 2);
-  g.scale(k, k);
-  g.fillStyle = color;
-  g.fill(new Path2D(path));
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return tex;
-}
-
-// Pista lineal (ver world.js). La estación 0 es el inicio; las demás son cajas sobre la pista.
+// Pista lineal (ver world.js). La posición 0 es la partida; las demás son cajas estrella.
 const curve = createTrack();
 const TRACK_LEN = curve.getLength();
 // El ciclo de clima sigue a la distancia original de la pista, así que su ritmo no cambia al acortarla.
@@ -262,13 +231,9 @@ const WEATHER_CYCLE_LEN = (TRACK_LEN / TRACK_SCALE) * 0.85;
 const roundabout = roundaboutLayout(curve);
 const tunnelU = TUNNEL_U;
 const tunnelPos = tunnelU.map((u) => poseAt(curve, u));
-const STATION_U = stations.map((_, i) => (i === 0 ? 0 : 0.12 + (i - 1) * 0.14));
+const STATION_U = [0, 0.12, 0.26, 0.4, 0.54, 0.68, 0.82];
 const stationPos = STATION_U.map((u) => poseAt(curve, u));
-const approachPos = STATION_U.map((u) => poseAt(curve, Math.max(0, u - APPROACH / TRACK_LEN)));
-
-// Marcadores del suelo.
-let stationDiscs = [];
-let socialItems = [];
+const game = createGame(scene, camera, curve);
 // Obstáculos (sólidos o rompibles) y partículas al romperse.
 let obstacles = [];
 let ramps = [];
@@ -281,43 +246,12 @@ const MOUNTAIN_BASE = new THREE.Color(0x4f4478);
 const mountainMaterial = buildMountains(scene);
 let debris = null;
 
-function buildMarkers() {
-  // Estaciones: icono plano en el suelo; al pasar encima se abre su sección.
-  stationDiscs = stations.map((_, i) => {
-    const { x, z } = stationPos[i];
-    const mesh = new THREE.Mesh(
-      new THREE.CircleGeometry(1.5, 48).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ map: iconTexture(String(i + 1), 'disc'), transparent: true, depthWrite: false })
-    );
-    mesh.position.set(x, 0.12, z);
-    scene.add(mesh);
-    return mesh;
-  });
-
-  // Redes de la rotonda: cubos 3D con el logo oficial en el centro hueco; se rompen al pasar, como las cajas.
-  socialItems = socials.map((s, i) => {
-    const { x, z } = roundabout.icons[i];
-    const cube = new THREE.Mesh(
-      new THREE.BoxGeometry(4, 4, 4).translate(0, 2, 0),
-      new THREE.MeshStandardMaterial({ map: logoTexture(s.logo, s.color), roughness: 0.5 })
-    );
-    const y = ROAD_LIFT + ICON_MOUND_H;
-    cube.position.set(x, y, z);
-    cube.castShadow = true;
-    scene.add(cube);
-    obstacles.push({ x, y: y + 2, z, r: 2.4, solid: false, drag: 0.7, group: cube, kind: 'social' });
-    return { ...s, x, z };
-  });
-}
-
-// Cajas naranjas sobre la pista: cada una lleva el número de la sección y se rompe al pasar.
+// Cajas naranjas sobre la pista: se rompen al pasar y dan puntos.
 function buildStationCrates() {
   const geo = new THREE.BoxGeometry(2, 2, 2);
   const mat = new THREE.MeshStandardMaterial({ color: STATION_COLOR, roughness: 0.8 });
   const signGeo = new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2);
-  stations.forEach((_, i) => {
-    if (i === 0) return;
-    const { x, z } = stationPos[i];
+  stationPos.slice(1).forEach(({ x, z }) => {
     const g = new THREE.Group();
     g.position.set(x, 1, z);
     const box = new THREE.Mesh(geo, mat);
@@ -325,12 +259,12 @@ function buildStationCrates() {
     g.add(box);
     const sign = new THREE.Mesh(
       signGeo,
-      new THREE.MeshBasicMaterial({ map: iconTexture(String(i + 1), 'disc'), transparent: true, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: iconTexture('★', 'disc'), transparent: true, depthWrite: false })
     );
     sign.position.y = 1.01;
     g.add(sign);
     scene.add(g);
-    obstacles.push({ x, z, r: 1.2, solid: false, drag: 0.6, group: g, kind: 'station', index: i, color: STATION_COLOR });
+    obstacles.push({ x, z, r: 1.2, solid: false, drag: 0.6, group: g, kind: 'station', color: STATION_COLOR });
   });
 }
 
@@ -585,10 +519,6 @@ const KEY_ACTIONS = {
 const input = { gas: false, brake: false, left: false, right: false };
 
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'Enter' && activeSocial && !(e.target instanceof HTMLButtonElement)) {
-    openSocial(activeSocial);
-    return;
-  }
   const act = KEY_ACTIONS[e.code];
   if (!act) return;
   e.preventDefault();
@@ -608,7 +538,7 @@ window.addEventListener('blur', () => {
 const JOY_RADIUS = 52;
 const JOY_DEAD = 0.12;
 const JOY_BRAKE = 0.6;
-const JOY_UI = 'button, a, input, #start, #card, .nav, .social';
+const JOY_UI = 'button, a, input, #start, #end';
 const joyEl = document.getElementById('joy');
 const joyKnob = joyEl.querySelector('.joy-knob');
 const joy = { id: null, ox: 0, oy: 0, steer: 0, pull: 0 };
@@ -663,8 +593,9 @@ function isWet() {
 function drive(dt) {
   if (!started) return;
   const pulling = joy.id !== null && joy.pull > JOY_BRAKE;
-  const gas = input.gas || (joy.id !== null && !pulling);
-  const brake = input.brake || pulling;
+  // Al terminar la partida el auto se detiene solo
+  const gas = !game.over && (input.gas || (joy.id !== null && !pulling));
+  const brake = !game.over && (input.brake || pulling);
   if (gas) car.speed += 16 * dt;
   if (brake) car.speed -= (car.speed > 0.5 ? 26 : 10) * dt;
   if (!gas && !brake && car.speed !== 0) {
@@ -709,192 +640,16 @@ function updateVertical(dt) {
   car.groundY = ground;
 }
 
-// Choque con árboles, llantas, arbustos y cajas (ver world.js).
-function onStationBreak(i) {
-  if (i !== index) setIndex(i);
-}
-
-// Redes sociales: al estar cerca aparece la etiqueta con el botón para abrirlas.
-let activeSocial = null;
-const _v = new THREE.Vector3();
-
-function openSocial(s) {
-  const a = document.createElement('a');
-  a.href = s.href;
-  if (s.href.startsWith('http')) {
-    a.target = '_blank';
-    a.rel = 'noopener';
-  }
-  a.click();
-}
-
-function setActiveSocial(s) {
-  if (s === activeSocial) return;
-  activeSocial = s;
-  socialEl.hidden = !s;
-  if (s) socialName.textContent = s.label;
-}
-
-function updateSocials() {
-  let near = null;
-  for (const s of socialItems) {
-    const dx = car.x - s.x;
-    const dz = car.z - s.z;
-    if (dx * dx + dz * dz < SOCIAL_RADIUS * SOCIAL_RADIUS) {
-      near = s;
-      break;
-    }
-  }
-  setActiveSocial(near);
-  if (near) {
-    _v.set(near.x, 1.8, near.z).project(camera);
-    const px = ((_v.x + 1) / 2) * window.innerWidth;
-    const py = ((1 - _v.y) / 2) * window.innerHeight;
-    socialEl.style.transform = `translate(${px}px, ${py}px)`;
-  }
-}
-socialOpen.addEventListener('click', () => {
-  if (activeSocial) openSocial(activeSocial);
-});
-
-// Navegación de tarjetas.
-let index = 0;
-let cardToken = 0;
-
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-function buildCard(st, i) {
-  const frag = document.createDocumentFragment();
-  frag.append(el('p', 'eyebrow', `${String(i + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} · ${st.label}`));
-  frag.append(el('h1', null, st.title));
-  if (st.lead) frag.append(el('p', 'lead', st.lead));
-
-  for (const b of st.blocks) {
-    if (b.heading) {
-      const item = el('div', 'job');
-      item.append(el('h2', null, b.heading));
-      if (b.meta) item.append(el('span', 'meta', b.meta));
-      if (b.text) item.append(el('p', null, b.text));
-      frag.append(item);
-    } else if (b.items) {
-      const ul = el('ul', 'list');
-      for (const t of b.items) ul.append(el('li', null, t));
-      frag.append(ul);
-    } else if (b.links) {
-      const wrap = el('div', 'links');
-      for (const l of b.links) {
-        const a = el('a', null, l.label);
-        a.href = l.href;
-        if (l.href.startsWith('http')) {
-          a.target = '_blank';
-          a.rel = 'noopener';
-        }
-        wrap.append(a);
-      }
-      frag.append(wrap);
-    } else if (b.text) {
-      frag.append(el('p', null, b.text));
-    }
-  }
-  return frag;
-}
-
-function renderCard(i, instant = false) {
-  const token = ++cardToken;
-  const show = () => {
-    card.replaceChildren(buildCard(stations[i], i));
-    card.scrollTop = 0;
-    setCardShown(true);
-  };
-  if (instant) {
-    show();
-    return;
-  }
-  setCardShown(false);
-  setTimeout(() => {
-    if (token === cardToken) show();
-  }, CARD_EXIT_MS);
-}
-
-// La salida con animación solo arranca desde "mostrada": updateCardVisibility corre cada frame.
-const CARD_EXIT_MS = 380;
-let cardExitTimer = 0;
-
-function setCardShown(shown) {
-  if (shown) {
-    clearTimeout(cardExitTimer);
-    card.classList.remove('leave');
-    card.classList.add('show');
-  } else if (card.classList.contains('show')) {
-    card.classList.remove('show');
-    card.classList.add('leave');
-    cardExitTimer = setTimeout(() => card.classList.remove('leave'), CARD_EXIT_MS);
-  }
-}
-
-const dots = stations.map((st, i) => {
-  const b = document.createElement('button');
-  b.className = 'dot';
-  b.setAttribute('aria-label', st.label);
-  b.addEventListener('click', () => teleport(i));
-  return b;
-});
-dotsEl.replaceChildren(...dots);
-
-function updateDots() {
-  dots.forEach((d, i) => d.classList.toggle('active', i === index));
-}
-
-// Progreso: cada sección visitada cambia de color y actualiza el contador.
-const visited = new Set();
-const progressEl = document.getElementById('progress');
-
-function updateProgress() {
-  const done = visited.size === N;
-  progressEl.textContent = done
-    ? '¡Pista completada! Revisa las redes abajo'
-    : `Secciones: ${visited.size}/${N}`;
-  progressEl.classList.toggle('done', done);
-  stationDiscs.forEach((d, i) => d.material.color.set(visited.has(i) ? 0x7fd67f : 0xffffff));
-}
-
-function setIndex(i, instant = false) {
-  index = i;
-  visited.add(i);
-  renderCard(i, instant);
-  updateDots();
-  updateProgress();
-  updateCardVisibility();
-}
-
-function updateCardVisibility() {
-  const target = stationPos[index];
-  const d = Math.hypot(car.x - target.x, car.z - target.z);
-  setCardShown(d < 18);
-}
-
-// Lleva el auto a una sección (botones y puntos), unos metros antes de su caja.
-function teleport(i) {
-  const next = Math.min(N - 1, Math.max(0, i));
-  const s = approachPos[next];
+function placeCarAtStart() {
+  const s = stationPos[0];
   car.x = s.x;
   car.z = s.z;
   car.yaw = s.yaw;
   car.speed = 0;
-  car.y = 0;
   car.vy = 0;
   car.groundY = heightAt(ramps, car.x, car.z);
   car.y = car.groundY;
-  if (next !== index) setIndex(next);
 }
-
-prevBtn.addEventListener('click', () => teleport(index - 1));
-nextBtn.addEventListener('click', () => teleport(index + 1));
 
 // Cámara: sigue al auto desde atrás.
 const camPos = new THREE.Vector3();
@@ -930,11 +685,6 @@ function resize() {
   const h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  if (w >= 760) {
-    camera.setViewOffset(w, h, w * 0.18, 0, w, h);
-  } else {
-    camera.setViewOffset(w, h, 0, h * 0.18, w, h);
-  }
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
@@ -1088,9 +838,7 @@ function frame(now) {
   updateVertical(dt);
   animateWheels(dt);
   if (started) {
-    collideCar(car, obstacles, debris, onStationBreak);
-    updateSocials();
-    updateCardVisibility();
+    collideCar(car, obstacles, debris, game.onHit);
   } else {
     const pulse = 1 + Math.sin(elapsed * 3) * 0.04;
     startRings.forEach((r) => (r.scale.setScalar(pulse)));
@@ -1120,7 +868,7 @@ function frame(now) {
   updateCamera(dt);
 
   for (const tex of waterTextures) tex.offset.y = elapsed * 0.04;
-  stationDiscs.forEach((d, i) => d.scale.setScalar(1 + Math.sin(elapsed * 2 + i) * 0.03));
+  game.update(dt, car, elapsed, started);
 
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
@@ -1144,24 +892,23 @@ Promise.all([
     matcaps[name] = maps[i];
   });
 
-  buildTrack(scene, curve);
+  const finishT = buildTrack(scene, curve);
   const moundRamps = buildRoundabout(scene, roundabout);
   buildTunnels(scene, curve);
-  const water = buildWater(scene, curve, [...stationPos, ...socialItems], roundabout);
+  const water = buildWater(scene, curve, [...stationPos, ...roundabout.icons], roundabout);
   waterZones = water.zones;
   waterTextures = water.textures;
-  buildMarkers();
   buildStationCrates();
-  const scenery = buildScenery(scene, curve, [...stationPos, ...socialItems], roundabout, waterZones);
+  const scenery = buildScenery(scene, curve, [...stationPos, ...roundabout.icons], roundabout, waterZones);
   obstacles.push(...scenery.obstacles);
   ramps = [...scenery.ramps, ...moundRamps, buildBridge(scene, curve)];
   debris = createDebris(scene);
   buildStartRing();
   setupCar({ chassis, antena, brake, reverse, wheel }, matcaps);
 
+  game.build({ finishT, obstacles, ramps, trophies: roundabout.icons });
   resize();
-  teleport(0);
-  setIndex(0, true);
+  placeCarAtStart();
   requestAnimationFrame(frame);
 });
 

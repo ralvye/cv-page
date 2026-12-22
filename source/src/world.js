@@ -387,6 +387,7 @@ export function buildTrack(scene, curve) {
     buildStrip(scene, curve, ROAD_HALF + 0.02, ROAD_HALF + 0.22, kerbMat, 1, ROAD_LIFT, t0, t1);
     buildStrip(scene, curve, -ROAD_HALF - 0.22, -ROAD_HALF - 0.02, kerbMat, 1, ROAD_LIFT, t0, t1);
   }
+  return cut - FINISH_GAP_T;
 }
 
 // Rotonda al final de la pista: anillo hueco que la pista toca tangencialmente.
@@ -927,7 +928,7 @@ export function buildScenery(scene, curve, avoid, ring, water = []) {
     bush.position.set(x, 0, z);
     bush.scale.setScalar(s);
     scene.add(bush);
-    obstacles.push({ x, z, r: 1.15 * s, solid: false, drag: 0.92, group: bush, color: BUSH_COLOR });
+    obstacles.push({ x, z, r: 1.15 * s, solid: false, drag: 0.92, group: bush, color: BUSH_COLOR, kind: 'bush' });
     placed++;
   }
 
@@ -980,7 +981,7 @@ export function buildScenery(scene, curve, avoid, ring, water = []) {
       mesh.position.set(x, 0.7, z);
       mesh.castShadow = true;
       scene.add(mesh);
-      obstacles.push({ x, z, r: 0.95, solid: false, drag: 0.7, group: mesh, color: WOOD_COLOR });
+      obstacles.push({ x, z, r: 0.95, solid: false, drag: 0.7, group: mesh, color: WOOD_COLOR, kind: 'wood' });
     }
   }
 
@@ -1253,8 +1254,8 @@ export function createDebris(scene) {
 
 // Choques del auto contra obstáculos. Modifica car (x, z, speed).
 // Sólidos: empujan al auto y rebotan. Rompibles: se destruyen y frenan (drag).
-// Las cajas de estación (kind 'station') además llaman onStation con su índice.
-export function collideCar(car, obstacles, debris, onStation) {
+// Cada choque avisa a onHit para puntuar o cortar el combo.
+export function collideCar(car, obstacles, debris, onHit) {
   for (const o of obstacles) {
     if (o.alive === false) continue;
     const dx = car.x - o.x;
@@ -1266,23 +1267,22 @@ export function collideCar(car, obstacles, debris, onStation) {
       const d = Math.sqrt(d2) || 1e-3;
       car.x = o.x + (dx / d) * R;
       car.z = o.z + (dz / d) * R;
+      if (Math.abs(car.speed) > 4) onHit(o);
       car.speed *= -0.3;
       continue;
     }
     o.alive = false;
     o.group.visible = false;
     car.speed *= o.drag ?? 1;
+    onHit(o);
     if (o.kind === 'station') {
       debris.burst(o.x, 1, o.z, o.color, 18, 10);
-      onStation(o.index);
     } else if (o.kind === 'barrel') {
       // Solo salta y se frena: no gira ni acelera al auto, así no queda encajado contra nada.
       car.vy = 18 + Math.abs(car.speed) * 0.7;
       car.y = Math.max(car.y, 0.9);
       debris.fireBurst(o.x, 1.3, o.z, 0xff8a2a, 20, 14);
       debris.burst(o.x, 1.2, o.z, 0xff8a2a, 18, 11);
-    } else if (o.kind === 'social') {
-      debris.shatter(o.x, o.y, o.z, o.group.material, 4, 3);
     } else {
       debris.burst(o.x, 0.6, o.z, o.color, 10, 7);
     }
