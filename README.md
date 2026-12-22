@@ -48,6 +48,22 @@ con `label`, `title`, `lead` y `blocks` (textos, listas, empleos o enlaces).
 Cada entrada corresponde a un icono en el suelo, en el mismo orden.
 Las redes sociales están en `socials` del mismo archivo.
 
+## Universo CV (landing espacial)
+
+Segunda landing, publicada en `web/universe/`: un viaje espacial controlado con el scroll
+por cinco escenas (perfil, experiencia, habilidades, proyectos y contacto).
+
+```bash
+cd universe
+npm install
+npm run dev       # servidor de desarrollo
+npm run build     # compila directamente en web/universe/
+```
+
+Toma los textos del CV desde `source/src/content.js`; los proyectos destacados y los
+títulos de cada escena están en `universe/src/sections.js`.
+Los enlaces a la pista de carreras y a `cv.html` funcionan en el sitio publicado, no en `npm run dev`.
+
 ## Créditos
 
 Este proyecto usa assets de [folio-2025](https://github.com/brunosimon/folio-2025)

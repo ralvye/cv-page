@@ -50,6 +50,15 @@ SI QUIERES MODIFICAR EL CODIGO FUENTE
   (reemplazando los archivos anteriores) y abrir web/index.html.
 
 
+LANDING "UNIVERSO CV"
+---------------------
+  Con web/ servido, abrir la ruta /universe/.
+  Codigo fuente en universe/:
+         npm install
+         npm run dev      (desarrollo)
+         npm run build    (compila directo en web/universe/)
+
+
 TECNOLOGIAS UTILIZADAS
 -----------------------
   - Three.js 0.183    : Motor de renderizado 3D
