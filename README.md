@@ -1,78 +1,54 @@
-# CV en 3D · ralvye
+# ralvye.com
 
-Página personal de Rodrigo Alvear Yévenes con forma de juego de conducción:
-manejas un auto por una pista de carreras nocturna, con pasto a los costados,
-y al pasar por cada icono del suelo se abre una sección del CV.
+Sitio personal de Rodrigo Alvear Yévenes, Ingeniero DevOps Senior, con dos juegos 3D.
 
-Demo local: abrir `web/index.html` con cualquier servidor estático (por ejemplo `npx serve web`).
+| Ruta | Qué es | Código fuente |
+| --- | --- | --- |
+| `/` | **Universo CV**, la página principal: un viaje espacial controlado con el scroll | `universe/` |
+| `/carreras/` | **Pista Turbo**: carrera contrarreloj con puntajes, combos y récord | `source/` |
+| `/pipeline/` | **Pipeline Defender**: aplasta los bugs antes de que lleguen a producción | `pipeline-3d/` |
+| `/cv.html` | CV en texto | `universe/public/cv.html` |
 
-## Controles
-
-- **Teclado:** flechas o `W A S D` para acelerar, frenar/retroceder y girar.
-- **Celular:** joystick táctil. Toca y arrastra en cualquier parte de la pantalla: el auto acelera y gira hacia donde se mueve el dedo; arrastrar hacia abajo frena y, parado, retrocede (reversa).
-- **Barra inferior:** flechas `←` `→` y puntos para saltar directo a una sección.
-
-## Estructura
-
-```
-cv-page/
-├── INSTRUCCIONES.txt  Guía de uso
-├── web/               Sitio compilado, listo para publicar
-└── source/            Código fuente (Vite + Three.js)
-    ├── index.html
-    ├── public/        Archivos estáticos (cv.html, sitemap, robots, imágenes)
-    └── src/
-        ├── main.js    Escena 3D, física del auto, cámara y pista
-        ├── content.js Textos del CV (aquí se edita el contenido)
-        └── style.css  Tarjeta, barra de navegación y joystick táctil
-```
+`/universe/` redirige a `/` para no romper enlaces antiguos.
 
 ## Desarrollo
 
-Requiere Node.js 18 o superior.
+Requiere Node.js 20.19 o superior. Cada carpeta es un proyecto Vite independiente:
 
 ```bash
-cd source
+cd universe        # o source, o pipeline-3d
 npm install
-npm run dev       # servidor de desarrollo en http://localhost:5173
-npm run build     # genera source/dist/
+npm run dev
 ```
 
-Para publicar, copia el contenido de `source/dist/` dentro de `web/`
-(reemplazando los archivos anteriores).
+En `npm run dev` los enlaces entre páginas no funcionan, porque cada proyecto corre solo.
+
+## Publicar
+
+`web/` es el sitio listo para servir. Cada proyecto compila directamente en su lugar:
+
+```bash
+cd universe    && npm run build   # web/ (página principal)
+cd source      && npm run build   # web/carreras/
+cd pipeline-3d && npm run build   # web/pipeline/
+```
+
+Para probar el sitio completo: `cd universe && npm run preview`.
 
 ## Modificar el contenido
 
-Edita `source/src/content.js`. Cada entrada de `stations` es una sección
-con `label`, `title`, `lead` y `blocks` (textos, listas, empleos o enlaces).
-Cada entrada corresponde a un icono en el suelo, en el mismo orden.
-Las redes sociales están en `socials` del mismo archivo.
-
-## Universo CV (landing espacial)
-
-Segunda landing, publicada en `web/universe/`: un viaje espacial controlado con el scroll
-por cinco escenas (perfil, experiencia, habilidades, proyectos y contacto).
-
-```bash
-cd universe
-npm install
-npm run dev       # servidor de desarrollo
-npm run build     # compila directamente en web/universe/
-```
-
-Toma los textos del CV desde `source/src/content.js`; los proyectos destacados y los
-títulos de cada escena están en `universe/src/sections.js`.
-Los enlaces a la pista de carreras y a `cv.html` funcionan en el sitio publicado, no en `npm run dev`.
+- Textos detallados del CV: `universe/src/content.js`.
+- Resúmenes de cada escena y tarjetas de proyectos: `universe/src/sections.js`.
+- Cuerpos celestes: `universe/src/objects.js`.
+- Puntajes de Pista Turbo: `source/src/game.js`.
+- Reglas y puntajes de Pipeline Defender: `pipeline-3d/src/data/rules.js`.
 
 ## Créditos
 
-Este proyecto usa assets de [folio-2025](https://github.com/brunosimon/folio-2025)
-de Bruno Simon:
+- Texturas de `universe/public/textures/`: [Solar System Scope](https://www.solarsystemscope.com/textures/),
+  licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Íconos de `universe/public/favicons/`: [folio-2025](https://github.com/brunosimon/folio-2025) de Bruno Simon.
+- Modelo del auto y matcaps (`source/public/vehicle/`): [folio-2019](https://github.com/brunosimon/folio-2019)
+  de Bruno Simon, licencia MIT.
 
-- `source/public/favicons/` (íconos de la pestaña)
-
-El modelo del auto y sus matcaps (`source/public/vehicle/2019/` y
-`source/public/vehicle/matcaps/`) provienen de [folio-2019](https://github.com/brunosimon/folio-2019)
-de Bruno Simon, también bajo licencia MIT.
-
-El código de la escena (`source/src/`) fue escrito para este proyecto, inspirado en el juego de Bruno.
+El código de la pista (`source/src/`) fue escrito para este proyecto, inspirado en el juego de Bruno.

@@ -1,9 +1,13 @@
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
 import './style.css';
 import { createSpace } from './space.js';
 import { sections } from './sections.js';
 
 const $ = (selector) => document.querySelector(selector);
 const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
+const pad = (n) => String(n).padStart(2, '0');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LAST = sections.length - 1;
 
@@ -28,72 +32,72 @@ function icon({ icon: stroke, logo }) {
   return svg;
 }
 
-function curvedTitle(title, subtitle) {
-  const wrap = el('div', { className: 'arc', ariaHidden: 'true' });
-  wrap.innerHTML = `
-    <svg viewBox="0 0 600 240">
-      <path id="arc-title" d="M 60 236 A 240 205 0 0 1 540 236" />
-      <path id="arc-sub" d="M 92 240 A 208 172 0 0 1 508 240" />
-      <text><textPath href="#arc-title" startOffset="50%"></textPath></text>
-      <text class="sub"><textPath href="#arc-sub" startOffset="50%"></textPath></text>
-    </svg>`;
-  const [main, sub] = wrap.querySelectorAll('textPath');
-  main.textContent = `04. ${title}`;
-  sub.textContent = subtitle;
-  return wrap;
-}
-
-function exploreButton(index, props) {
-  const button = el('button', { type: 'button', ...props });
-  button.addEventListener('click', () => openPanel(index));
-  return button;
-}
-
 function buildScene(section, index) {
-  const heading = el(
-    'h2',
-    {},
-    el('span', { className: 'num', textContent: `0${index + 1}.` }),
-    ' ',
-    el('span', { textContent: section.title }),
-  );
-  const content = el('div', { className: 'content' });
+  const parts = [
+    el('p', { className: 'kicker', textContent: `${pad(index + 1)} — ${section.kicker}` }),
+    el('h2', { textContent: section.title }),
+    section.role && el('p', { className: 'role', textContent: section.role }),
+    el('p', { className: 'lead', textContent: section.lead }),
+    section.timeline &&
+      el(
+        'ol',
+        { className: 'timeline' },
+        ...section.timeline.map(([years, role, company]) =>
+          el(
+            'li',
+            {},
+            el('time', { textContent: years }),
+            el('strong', { textContent: role }),
+            el('span', { textContent: company }),
+          ),
+        ),
+      ),
+    section.chips && el('ul', { className: 'chips' }, ...section.chips.map((c) => el('li', { textContent: c }))),
+    section.tiles &&
+      el(
+        'div',
+        { className: 'tiles' },
+        ...section.tiles.map((tile) => {
+          const node = link(tile, 'tile');
+          node.prepend(icon(tile));
+          return node;
+        }),
+      ),
+    section.projects &&
+      el(
+        'div',
+        { className: 'projects' },
+        ...section.projects.map((project) =>
+          el(
+            'article',
+            { className: 'project' },
+            el('small', { textContent: project.meta }),
+            el('h3', { textContent: project.heading }),
+            el('p', { textContent: project.text }),
+            link(project.link, 'go'),
+          ),
+        ),
+      ),
+  ].filter(Boolean);
 
-  if (index === 3) {
-    heading.className = 'sr';
-    content.append(
-      heading,
-      curvedTitle(section.title, section.subtitle),
-      exploreButton(index, { className: 'hole', ariaLabel: 'Explorar proyectos' }),
-    );
-  } else {
-    content.append(heading);
-    if (section.card) {
-      const lines = section.card.map((textContent) => el('span', { textContent }));
-      const card = exploreButton(index, { className: 'card' });
-      card.append(...lines);
-      content.append(card);
-    }
-    if (section.subtitle) content.append(el('p', { textContent: section.subtitle }));
-    if (section.tiles) {
-      const tiles = section.tiles.map((tile) => {
-        const node = tile.href
-          ? link(tile, 'tile')
-          : exploreButton(index, { className: 'tile', textContent: tile.label });
-        node.prepend(icon(tile));
-        return node;
-      });
-      content.append(el('div', { className: 'tiles' }, ...tiles));
-    }
-    if (section.cta) content.append(link(section.cta, 'cta'));
-    if (!section.card) content.append(exploreButton(index, { className: 'explore', textContent: 'Ver detalle' }));
+  const actions = el('div', { className: 'actions' });
+  if (section.cta) actions.append(link(section.cta, 'cta'));
+  if (section.more) {
+    const more = el('button', { type: 'button', className: section.cta ? 'text' : 'cta', textContent: section.more });
+    more.addEventListener('click', () => openPanel(index));
+    actions.append(more);
   }
-  return el('section', { className: `scene scene-${index}` }, content);
+  if (actions.childElementCount) parts.push(actions);
+
+  const content = el('div', { className: 'content' }, ...parts);
+  // Retardo escalonado de la animación de entrada
+  parts.forEach((child, i) => child.style.setProperty('--i', i));
+  return el('section', { className: `scene ${section.side}` }, content);
 }
 
 function openPanel(index) {
   const section = sections[index];
-  $('#panel-title').textContent = section.title.replace('\n', ' ');
+  $('#panel-title').textContent = section.panelTitle;
   $('#panel-body').replaceChildren(
     ...section.blocks.map((block, i) =>
       el(
@@ -142,7 +146,8 @@ function navigate(event, index) {
   goTo(index);
 }
 const navLinks = sections.map((s, i) => {
-  const a = el('a', { href: `#${i}`, textContent: s.nav });
+  // Proyectos es un apartado propio, separado del resto del menú
+  const a = el('a', { href: `#${i}`, textContent: s.nav, className: s.projects ? 'apart' : '' });
   a.addEventListener('click', (e) => navigate(e, i));
   return a;
 });
@@ -152,7 +157,7 @@ $('.logo').addEventListener('click', (e) => navigate(e, 0));
 document.querySelectorAll('[data-step]').forEach((button) =>
   button.addEventListener('click', () => step(Number(button.dataset.step))),
 );
-$('#fab').addEventListener('click', () => (Math.round(target()) === LAST ? goTo(0) : step(1)));
+$('#fab').addEventListener('click', () => goTo(0));
 $('#track').addEventListener('click', (e) => {
   const box = e.currentTarget.getBoundingClientRect();
   goTo(Math.round(((e.clientY - box.top) / box.height) * LAST));
@@ -165,15 +170,29 @@ addEventListener('keydown', (e) => {
   step(delta);
 });
 
-let space = null;
-try {
-  space = createSpace($('#space'));
-} catch (error) {
-  console.warn('WebGL no disponible', error);
+let readyAt = 0;
+function reveal() {
+  if (readyAt) return;
+  readyAt = performance.now();
+  document.documentElement.classList.add('ready');
 }
-const resize = () => space?.resize(innerWidth, innerHeight);
-addEventListener('resize', resize);
-resize();
+
+let space = null;
+async function start() {
+  // Las etiquetas 3D se dibujan en un canvas y necesitan la fuente ya cargada
+  await document.fonts.load("500 44px 'JetBrains Mono Variable'").catch(() => {});
+  try {
+    space = createSpace($('#space'), reveal);
+    space.resize(innerWidth, innerHeight);
+  } catch (error) {
+    console.warn('WebGL no disponible', error);
+    reveal();
+  }
+}
+start();
+addEventListener('resize', () => space?.resize(innerWidth, innerHeight));
+// Si una textura tarda demasiado, se muestra igualmente la página
+setTimeout(reveal, 8000);
 
 let progress = target();
 let previous = performance.now();
@@ -182,30 +201,28 @@ function frame(now) {
   const dt = Math.min(Math.max((now - previous) / 1000, 0.001), 0.05);
   previous = now;
   const before = progress;
-  progress += (target() - progress) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 5));
+  progress += (target() - progress) * (reducedMotion ? 1 : 1 - Math.exp(-dt * 3.2));
   const speed = Math.abs(progress - before) / dt;
 
   scenes.forEach((scene, i) => {
     const t = progress - i;
-    const opacity = clamp(1 - (Math.abs(t) - 0.12) / 0.33);
+    const opacity = clamp(1 - (Math.abs(t) - 0.14) / 0.3);
     scene.style.opacity = opacity;
     scene.style.visibility = opacity ? 'visible' : 'hidden';
     scene.inert = opacity < 0.5;
-    const scale = reducedMotion ? 1 : t > 0 ? 1 + t * t * 6 : 1 + t * 0.7;
-    scene.firstElementChild.style.transform = `scale(${scale})`;
+    scene.classList.toggle('active', readyAt > 0 && Math.abs(t) < 0.34);
+    scene.firstElementChild.style.scale = reducedMotion ? 1 : 1 + t * (t > 0 ? 0.5 : 0.25);
   });
-
-  // Oscurece el paso por el horizonte de eventos hacia el contacto
-  $('#veil').style.opacity = clamp((1 - Math.abs(progress - 3.6) / 0.3) * 1.3);
 
   const active = Math.round(progress);
   navLinks.forEach((a, i) => a.toggleAttribute('aria-current', i === active));
   $('#thumb').style.height = `${(progress / LAST) * 100}%`;
-  $('#percent').textContent = `${Math.round((progress / LAST) * 100)}%`;
-  $('#fab').classList.toggle('up', active === LAST);
-  $('#mouse').classList.toggle('hidden', active === LAST);
+  $('#counter').textContent = `${pad(active + 1)}/${pad(sections.length)}`;
+  $('#fab').classList.toggle('show', active === LAST);
+  $('#mouse').classList.toggle('hidden', active !== 0);
 
-  space?.render(progress, reducedMotion ? 0 : now / 1000, reducedMotion ? 0 : speed);
+  const intro = reducedMotion ? 0 : readyAt ? Math.pow(1 - clamp((now - readyAt) / 2600), 3) : 1;
+  space?.render(progress, reducedMotion ? 0 : now / 1000, reducedMotion ? 0 : speed, intro);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

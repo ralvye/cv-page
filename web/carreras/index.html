@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pista Turbo · Juego de carreras 3D</title>
+    <meta name="description" content="Juego de carreras 3D contrarreloj: junta monedas, gemas y trofeos, rompe cajas y bate tu récord." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="../favicons/favicon.svg" />
+    <script type="module" crossorigin src="./assets/index-B6ZXt77W.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DmFH_p_C.css">
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <a class="back" href="../">← Volver</a>
+
+    <div id="hud" class="hud">
+      <div class="stat"><small>Puntos</small><b id="score">0</b></div>
+      <div class="stat"><small>Tiempo</small><b id="time">90</b></div>
+      <div class="stat"><small>Récord</small><b id="best">0</b></div>
+    </div>
+    <p id="combo" class="combo" aria-live="polite"></p>
+    <div id="pops" aria-hidden="true"></div>
+
+    <div id="start" class="start" role="button" tabindex="0" aria-label="Click para empezar">
+      <div class="start-dots" aria-hidden="true"></div>
+      <div class="rules">
+        <h1>Pista Turbo</h1>
+        <p>Suma todos los puntos que puedas en 90 segundos y llega a la meta.</p>
+        <ul>
+          <li><b>Moneda</b> 10</li>
+          <li><b>Caja ★</b> 50</li>
+          <li><b>Gema</b> 100</li>
+          <li><b>Trofeo</b> 200</li>
+          <li><b>Barril</b> 30</li>
+          <li><b>Madera</b> 20</li>
+          <li><b>Arbusto</b> 5</li>
+          <li><b>Salto</b> según altura</li>
+        </ul>
+        <p class="keys">Flechas o W A S D · en el celular, toca y arrastra · encadena objetos para multiplicar (hasta x5)</p>
+        <span class="start-text">CLICK PARA EMPEZAR</span>
+      </div>
+    </div>
+
+    <div id="end" class="end" hidden>
+      <div class="end-card">
+        <h2 id="end-title"></h2>
+        <p class="end-score" id="end-score"></p>
+        <p id="end-record"></p>
+        <ul id="end-table"></ul>
+        <button id="again" type="button">Jugar de nuevo</button>
+      </div>
+    </div>
+
+    <p id="gear" class="gear" aria-hidden="true">R · REVERSA</p>
+    <div id="joy" class="joy" aria-hidden="true"><div class="joy-knob"></div></div>
+  </body>
+</html>

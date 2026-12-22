@@ -145,7 +145,6 @@ export const stations = [
           { label: 'Ver CV en texto', href: '/cv.html' },
         ],
       },
-      { text: '📍 Avda. España #397, Santiago' },
     ],
   },
 ];

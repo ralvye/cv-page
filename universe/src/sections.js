@@ -1,4 +1,4 @@
-import { socials, stations } from '../../source/src/content.js';
+import { socials, stations } from './content.js';
 
 const station = (label) => stations.find((s) => s.label === label);
 const social = (label) => socials.find((s) => s.label === label);
@@ -6,69 +6,79 @@ const social = (label) => socials.find((s) => s.label === label);
 export const sections = [
   {
     nav: 'Perfil',
-    title: 'PERFIL & SOBRE MÍ',
-    card: ['Rodrigo Alvear Yévenes', 'Ingeniero DevOps Senior'],
+    side: 'left',
+    kicker: 'Origen',
+    title: 'Rodrigo Alvear Yévenes',
+    role: 'Ingeniero DevOps Senior',
+    lead: 'Automatizo el camino del código desde el desarrollo hasta producción, con CI/CD, contenedores y nube.',
+    more: 'Conocer mi perfil',
+    panelTitle: 'Perfil',
     blocks: [{ text: station('Perfil').lead }],
   },
   {
     nav: 'Experiencia',
-    title: 'EXPERIENCIA\nLABORAL',
-    subtitle: 'Proyectos & Trayectoria',
+    side: 'left',
+    kicker: 'Órbitas recorridas',
+    title: 'Experiencia laboral',
+    lead: 'Del desarrollo de software a DevOps, con foco en la entrega continua para la banca.',
+    timeline: [
+      ['2021 – hoy', 'DevOps Engineer Senior', 'BCI'],
+      ['2019 – 2021', 'DevOps Release Manager', 'VUNIC · BCI'],
+      ['2019', 'DevOps Practitioner', 'SENTRA · BCI'],
+      ['2018 – 2019', 'Desarrollo de software', 'Everis · CMA CGM'],
+    ],
+    more: 'Ver trayectoria y formación',
+    panelTitle: 'Experiencia y formación',
     blocks: [...station('Experiencia').blocks, ...station('Formación').blocks],
   },
   {
     nav: 'Habilidades',
-    title: 'HABILIDADES Y\nTECNOLOGÍAS',
-    tiles: [
-      { label: 'CI/CD', icon: 'M4 12a8 8 0 0 1 14-5l2 2m0-5v5h-5M20 12a8 8 0 0 1-14 5l-2-2m0 5v-5h5' },
-      { label: 'Cloud', icon: 'M7 18a5 5 0 1 1 .8-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z' },
-      { label: 'Código', icon: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16' },
-    ],
+    side: 'right',
+    kicker: 'Constelación técnica',
+    title: 'Habilidades y tecnologías',
+    lead: 'La constelación traza el recorrido de una entrega: versionar, integrar, empaquetar, orquestar y desplegar.',
+    chips: ['Linux', 'Python', 'Java', 'C#', 'Groovy', 'Bitbucket', 'Jira', 'Scrum'],
+    more: 'Ver certificaciones e idiomas',
+    panelTitle: 'Habilidades, certificaciones e idiomas',
     blocks: ['Dominio tecnológico', 'Certificaciones', 'Idiomas'].flatMap((label) =>
       station(label).blocks.map((block) => ({ heading: station(label).title, ...block })),
     ),
   },
   {
-    nav: 'Proyectos',
-    title: 'PROYECTOS DESTACADOS',
-    subtitle: 'Haz clic para explorar',
-    blocks: [
-      {
-        heading: 'CV en 3D: pista de carreras',
-        meta: 'Three.js · Vite',
-        text: 'El CV convertido en un juego de conducción: cada icono de la pista abre una sección.',
-        links: [{ label: 'Jugar', href: '../' }],
-      },
-      {
-        heading: 'Pipeline CI/CD isométrico',
-        meta: 'React · React Three Fiber',
-        text: 'Portafolio donde cada etapa del pipeline (Build, Test, Deploy, Production) cuenta una parte de mi trayectoria.',
-        links: [{ label: 'Ver código', href: 'https://github.com/ralvye/cv-page/tree/feat-pipeline-3d' }],
-      },
-      {
-        heading: 'Universo CV',
-        meta: 'Three.js · GLSL',
-        text: 'Este viaje espacial controlado con el scroll, generado por completo con código.',
-        links: [{ label: 'Repositorio', href: 'https://github.com/ralvye/cv-page' }],
-      },
-    ],
-  },
-  {
     nav: 'Contacto',
-    title: 'CONTACTO & REDES',
-    subtitle: 'Haz clic para explorar',
+    side: 'left',
+    kicker: 'De vuelta a la Tierra',
+    title: 'Conversemos',
+    lead: 'Estoy en Santiago de Chile. Escríbeme para hablar de DevOps, automatización o gestión de releases.',
     tiles: [
-      { label: 'Email', href: social('Email').href, icon: 'M3 6h18v12H3zM3 7l9 7 9-7' },
+      { label: 'Correo', href: social('Email').href, icon: 'M3 6h18v12H3zM3 7l9 7 9-7' },
       social('GitHub'),
       social('LinkedIn'),
-      { label: 'Portafolio', href: '../', icon: 'M3 8h18v12H3zM9 8V4h6v4M3 13h18' },
     ],
-    cta: { label: '¡Conectemos en el espacio!', href: social('Email').href },
-    // cv.html se publica en la raíz del sitio, un nivel más arriba
-    blocks: station('Contacto').blocks.map((block) =>
-      block.links
-        ? { links: block.links.map((l) => (l.href === '/cv.html' ? { ...l, href: '../cv.html' } : l)) }
-        : block,
-    ),
+    cta: { label: 'Enviar un correo', href: social('Email').href },
+    more: 'Teléfono y CV en texto',
+    panelTitle: 'Contacto',
+    blocks: station('Contacto').blocks,
+  },
+  {
+    nav: 'Proyectos',
+    side: 'showcase',
+    kicker: 'Horizonte de eventos',
+    title: 'Proyectos destacados',
+    lead: 'Dos juegos 3D hechos con código. Entra y bate tu récord.',
+    projects: [
+      {
+        heading: 'Pista Turbo',
+        meta: 'Juego · Three.js',
+        text: 'Carrera contrarreloj: junta monedas, gemas y trofeos, rompe cajas y llega a la meta.',
+        link: { label: 'Jugar', href: './carreras/' },
+      },
+      {
+        heading: 'Pipeline Defender',
+        meta: 'Juego · React Three Fiber',
+        text: 'Aplasta los bugs antes de que lleguen a producción y deja pasar los commits.',
+        link: { label: 'Jugar', href: './pipeline/' },
+      },
+    ],
   },
 ];

@@ -2,45 +2,51 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Rodrigo Alvear Yévenes · Ingeniero DevOps Senior</title>
-    <meta name="description" content="CV de Rodrigo Alvear Yévenes, Ingeniero DevOps Senior." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
-    <link rel="icon" type="image/svg+xml" href="/favicons/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="96x96" href="/favicons/favicon-96x96.png" />
-    <link rel="shortcut icon" href="/favicons/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-touch-icon.png" />
-    <link rel="manifest" href="/favicons/site.webmanifest" />
-    <script type="module" crossorigin src="/assets/index-CYts-AWX.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Bv5WVuWY.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Universo CV de Rodrigo Alvear Yévenes, Ingeniero DevOps Senior: experiencia, habilidades, contacto y proyectos en un viaje espacial interactivo." />
+    <meta name="theme-color" content="#010207" />
+    <link rel="icon" type="image/svg+xml" href="./favicons/favicon.svg" />
+    <title>Rodrigo Alvear · Universo CV</title>
+    <script type="module" crossorigin src="./assets/index-B0xJnycf.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DUqRolnj.css">
   </head>
   <body>
-    <canvas id="scene"></canvas>
-    <div id="start" class="start" role="button" tabindex="0" aria-label="Click para empezar">
-      <div class="start-dots" aria-hidden="true"></div>
-      <div class="start-cta">
-        <svg class="start-arrow" viewBox="0 0 120 120" aria-hidden="true">
-          <path d="M18 14 C 50 18, 88 36, 96 84" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" />
-          <path d="M80 80 L97 90 L100 70" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        <span class="start-text">CLICK TO START</span>
-      </div>
+    <canvas id="space" aria-hidden="true"></canvas>
+    <div id="loader" role="status"><i></i>Iniciando viaje</div>
+
+    <header>
+      <a class="logo" href="#0">Rodrigo <span>Alvear</span></a>
+      <nav id="nav" aria-label="Secciones"></nav>
+      <button id="menu" type="button" aria-label="Abrir menú" aria-controls="nav" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+
+    <main id="scenes"></main>
+
+    <div id="rail">
+      <button type="button" data-step="-1" aria-label="Sección anterior">
+        <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg>
+      </button>
+      <div id="track"><div id="thumb"></div></div>
+      <button type="button" data-step="1" aria-label="Sección siguiente">
+        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      <output id="counter">01/05</output>
     </div>
-    <p class="hint">Conduce con ↑ ↓ ← → o W A S D · ↓ o S frena y luego retrocede · en táctil, toca y arrastra como joystick (hacia abajo: reversa) · pasa por encima de los iconos del suelo para ver cada sección · rompe los cajones de las estaciones y salta las rampas</p>
-    <p id="progress" class="progress" aria-live="polite"></p>
-    <div id="social" class="social" hidden>
-      <span id="social-name"></span>
-      <button id="social-open" type="button">Abrir · Enter</button>
-    </div>
-    <main id="card" aria-live="polite"></main>
-    <nav class="nav" aria-label="Secciones">
-      <button id="prev" aria-label="Sección anterior">←</button>
-      <div id="dots"></div>
-      <button id="next" aria-label="Sección siguiente">→</button>
-    </nav>
-    <p id="gear" class="gear" aria-hidden="true">R · REVERSA</p>
-    <div id="joy" class="joy" aria-hidden="true"><div class="joy-knob"></div></div>
+
+    <button id="mouse" type="button" data-step="1" aria-label="Desliza para avanzar"><i></i></button>
+    <button id="fab" type="button" aria-label="Volver al inicio">
+      <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></svg>
+    </button>
+    <a id="credit" href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Texturas: Solar System Scope (CC BY 4.0)</a>
+
+    <dialog id="panel" aria-labelledby="panel-title">
+      <button id="close" type="button" aria-label="Cerrar">×</button>
+      <h2 id="panel-title"></h2>
+      <div id="panel-body"></div>
+    </dialog>
+
+    <div id="spacer"></div>
   </body>
 </html>
